@@ -1,0 +1,27 @@
+<!doctype html><meta charset=utf-8><title>Xellent catalogue editor</title>
+<style>body{background:#e0f1de;color:#143e25;margin:5% auto;width:min(92%,680px);font:16px system-ui}input,select,textarea,button{display:block;box-sizing:border-box;border:1px solid #adc8ab;width:100%;padding:12px;border-radius:9px;margin:5px 0 15px}button{background:#105e39;color:white;cursor:pointer}</style>
+<h1>Xellent · Catalogue editor</h1>Open catalog.json from your project. Changes stay on this device until you download, replace the file in the project and redeploy.
+<input id=file type=file accept=".json">
+<select id=pick></select>
+<form id=edit hidden>
+<label>Unique product code<input name=id required></label><label>Brand and model<input name=name required></label>
+<label>Category<select name=cat><option value=0>Bike</option><option value=1>Car</option></select></label>
+<label>Capacity in Ah, 12 V models only<input type=number step=any min=0.1 name=ah required></label>
+<label>Total warranty months<input type=number min=0 name=months required></label>
+<label>Dimensions, technology and features<input name=details required></label>
+<label>Manufacturer source<input name=source type=url pattern="https://.*" required></label>
+<label>Verified vehicle variants, one per line<textarea rows=6 name=vehicles></textarea></label>
+<label>Price in ₹, blank for quote<input type=number min=0 name=price></label>
+<label>Stock note<input name=stock></label>
+<label>Product image path or embedded image<input name=img required></label>
+<label>Replace image, up to 300 KB<input type=file id=picture accept="image/jpeg,image/png,image/webp"></label>
+<button>Save product to list</button></form><button id=download disabled>Download catalog.json</button><output id=statusText></output>
+<script>
+let rows=[]
+function fill(){pick.replaceChildren(new Option('+ New product','-1'),...rows.map((x,i)=>new Option(x.name,i)));pick.value='0';pick.onchange();download.disabled=false}
+file.onchange=async()=>{rows=JSON.parse(await file.files[0].text());fill()}
+pick.onchange=()=>{edit.hidden=false;edit.reset();let row=rows[+pick.value];if(row)for(let el of edit.elements)if(el.name)el.value=el.name==='vehicles'?row.vehicles.join('\n'):row[el.name]??''}
+picture.onchange=()=>{let f=picture.files[0];if(!f)return;if(f.size>300000||!/^image\/(jpeg|png|webp)$/.test(f.type))return alert('Use a smaller PNG, JPEG or WebP');let r=new FileReader;r.onload=()=>edit.elements.namedItem('img').value=r.result;r.readAsDataURL(f)}
+edit.onsubmit=e=>{e.preventDefault();let p=Object.fromEntries(new FormData(edit)),i=+pick.value;if(rows.some((x,j)=>j!==i&&x.id===p.id))return alert('Duplicate product');for(let k of ['cat','months','ah'])p[k]=+p[k];p.vehicles=p.vehicles.split('\n').map(s=>s.trim()).filter(Boolean);if(i<0)i=rows.length;rows[i]=p;fill();pick.value=i;pick.onchange();statusText.textContent='Saved locally. Download the updated file.'}
+download.onclick=()=>{let a=document.createElement('a');a.download='catalog.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}));a.click()}
+</script>
